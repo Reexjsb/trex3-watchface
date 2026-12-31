@@ -17,6 +17,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y qrencode
           npm i -g @zeppos/zeus-cli
           unzip -o trex3-tactical.zip -d wf
+          sed -i 's/"lockscreen": 0/"lockscreen": 1/' wf/app.json
           cd wf && zeus build && cd ..
           mkdir -p out tmp
           unzip -o wf/dist/*.zab -d tmp
