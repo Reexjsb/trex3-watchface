@@ -1,0 +1,29 @@
+name: build-watchface
+on:
+  workflow_dispatch:
+  push:
+    paths: ['trex3-tactical.zip', '.github/workflows/build.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: |
+          sudo apt-get update && sudo apt-get install -y qrencode
+          npm i -g @zeppos/zeus-cli
+          unzip -o trex3-tactical.zip -d wf
+          cd wf && zeus build && cd ..
+          mkdir -p out tmp
+          unzip -o wf/dist/*.zab -d tmp
+          cp "$(ls tmp/*.zpk | head -n 1)" out/trex3.zpk
+          qrencode -s 10 -o out/qr.png "zpkd1://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_REF_NAME}/out/trex3.zpk"
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add out
+          git commit -m "build watchface" || exit 0
+          git push
