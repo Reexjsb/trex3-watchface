@@ -1,0 +1,29 @@
+name: build-watchface-field
+on:
+  workflow_dispatch:
+  push:
+    paths: ['trex3-field-v2.zip', '.github/workflows/build-field.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: |
+          sudo apt-get update && sudo apt-get install -y qrencode
+          npm i -g @zeppos/zeus-cli
+          unzip -o trex3-field-v2.zip -d wf-field
+          cd wf-field && zeus build && cd ..
+          mkdir -p out tmp-field
+          unzip -o wf-field/dist/*.zab -d tmp-field
+          cp "$(ls tmp-field/*.zpk | head -n 1)" out/trex3-field.zpk
+          qrencode -s 10 -o out/qr-field.png "zpkd1://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_REF_NAME}/out/trex3-field.zpk"
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add out
+          git commit -m "build field watchface v2" || exit 0
+          git push
